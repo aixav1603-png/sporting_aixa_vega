@@ -1,0 +1,55 @@
+name: Deploy GitHub Pages (desarrollo)
+
+on:
+  push:
+    branches: [desarrollo]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-desarrollo
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generar config.js para Pages
+        run: |
+          BACKEND_URL="${{ secrets.BACKEND_URL }}"
+          if [ -n "$BACKEND_URL" ]; then
+            cat > public/js/config.js <<EOF
+          window.APP_CONFIG = {
+            API_BASE_URL: '${BACKEND_URL}',
+            USE_MOCK: false
+          };
+          EOF
+          else
+            cat > public/js/config.js <<'EOF'
+          window.APP_CONFIG = {
+            API_BASE_URL: '',
+            USE_MOCK: true
+          };
+          EOF
+          fi
+
+      - name: Configurar Pages
+        uses: actions/configure-pages@v5
+
+      - name: Subir artefacto (carpeta public)
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+      - name: Desplegar a GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

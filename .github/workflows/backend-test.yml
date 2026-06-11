@@ -1,0 +1,27 @@
+name: Backend test
+
+on:
+  push:
+    branches: [main, desarrollo]
+  pull_request:
+    branches: [main, desarrollo]
+
+jobs:
+  test-backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - run: npm ci
+
+      - name: Iniciar servidor y comprobar health
+        run: |
+          npm start &
+          sleep 3
+          curl -fsS http://localhost:5000/api/health
+          curl -fsS -o /dev/null -w "%{http_code}" http://localhost:5000/ | grep -q 200
